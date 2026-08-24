@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+.DS_Store
+*.pyc
+.streamlit/
+.env
+private_notes/
+node_modules/
+dist/
+backend/models/
+backend/jobs/
+scratch/

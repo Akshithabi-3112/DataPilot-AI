@@ -1,0 +1,3 @@
+Age,TenureMonths,MonthlyCharges,SupportCalls,Contract,PaymentMethod,Churn
+20,1,50.5,0,M2M,CC,0
+21,2,60.5,1,1Yr,Check,1
