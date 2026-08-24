@@ -8,6 +8,9 @@ from backend.app.api.upload import router as upload_router
 from backend.app.api.analyze import router as analyze_router
 from backend.app.api.train import router as train_router
 from backend.app.api.predict import router as predict_router
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from backend.app.core.rate_limit import limiter
 
 # Configure logging
 logging.basicConfig(
@@ -29,6 +32,9 @@ app = FastAPI(
     description="Backend API for DataPilot AI",
     lifespan=lifespan
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Configure CORS
 origins_str = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000")

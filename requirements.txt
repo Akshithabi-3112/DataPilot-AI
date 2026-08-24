@@ -13,3 +13,4 @@ python-docx
 reportlab
 pytest
 httpx
+slowapi

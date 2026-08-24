@@ -1,10 +1,12 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Request
 from modules.data_loader import load_dataset
+from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
 
 @router.post("/upload")
-async def upload_dataset(file: UploadFile = File(...)):
+@limiter.limit("10/minute")
+async def upload_dataset(request: Request, file: UploadFile = File(...)):
     filename = getattr(file, "filename", "").lower()
     if not (filename.endswith(".csv") or filename.endswith(".xlsx")):
         raise HTTPException(

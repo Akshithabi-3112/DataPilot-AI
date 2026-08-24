@@ -1,13 +1,29 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 from typing import Optional
 from modules.data_loader import load_dataset
 from backend.app.services.analysis_service import perform_analysis
 from backend.app.schemas.analysis import AnalysisResponse
+from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
 
+import asyncio
+
+def _run_analysis(file_obj, filename: str, target_column: Optional[str]):
+    class _DummyUploadedFile:
+        def __init__(self, f, name):
+            self.file = f
+            self.filename = name
+            
+    df, _, _ = load_dataset(_DummyUploadedFile(file_obj, filename))
+    if df.empty or len(df.columns) == 0:
+        raise ValueError("Dataset is empty or has no columns.")
+    return perform_analysis(df, filename, target_column)
+
 @router.post("/analyze", response_model=AnalysisResponse)
+@limiter.limit("10/minute")
 async def analyze_dataset(
+    request: Request,
     file: UploadFile = File(...),
     target_column: Optional[str] = Form(None)
 ):
@@ -24,12 +40,9 @@ async def analyze_dataset(
         )
     
     try:
-        df, _, _ = load_dataset(file)
-        
-        if df.empty or len(df.columns) == 0:
-            raise ValueError("Dataset is empty or has no columns.")
-            
-        result = perform_analysis(df, file.filename, target_column)
+        # Offload synchronous CPU-bound pandas loading and analysis to a worker thread
+        # This prevents the FastAPI event loop from being blocked for other clients.
+        result = await asyncio.to_thread(_run_analysis, file.file, file.filename, target_column)
         return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error analyzing dataset: {str(e)}")

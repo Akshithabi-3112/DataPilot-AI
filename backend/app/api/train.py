@@ -1,9 +1,10 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Request
 from typing import Optional, Any
 from modules.data_loader import load_dataset
 from backend.app.services.training_service import perform_training
 from backend.app.schemas.training import TrainingResponse
 from backend.app.services.job_store import create_job, update_job, get_job
+from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
 
@@ -17,7 +18,9 @@ def background_training_task(job_id: str, df: Any, filename: str, target_column:
         update_job(job_id, "failed", error=f"Error during training pipeline: {str(e)}")
 
 @router.post("/train")
+@limiter.limit("10/minute")
 async def train_model(
+    request: Request,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     target_column: Optional[str] = Form(None)

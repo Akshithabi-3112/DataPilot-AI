@@ -27,6 +27,8 @@ apiClient.interceptors.response.use(
         userMessage = safeDetail || "Your request could not be processed. Please check the dataset and try again.";
       } else if (status === 404) {
         userMessage = safeDetail || "The requested resource could not be found.";
+      } else if (status === 429) {
+        userMessage = "Too many requests. Please wait a moment and try again.";
       } else if (status === 422) {
         userMessage = safeDetail || "The submitted data is invalid. Please check the required fields.";
       } else if (status >= 500) {

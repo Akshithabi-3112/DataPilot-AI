@@ -1,13 +1,16 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 import pandas as pd
 import io
 from backend.app.services.prediction_service import perform_prediction
 from backend.app.schemas.prediction import PredictionResponse
+from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
 
 @router.post("/predict", response_model=PredictionResponse)
+@limiter.limit("20/minute")
 async def predict(
+    request: Request,
     model_id: str = Form(...),
     file: UploadFile = File(...)
 ):
