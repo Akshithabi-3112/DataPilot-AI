@@ -133,9 +133,3 @@ pytest
   - Integration with LLMs for automated insight generation.
 
 ---
-
-## 👤 Author
-
-**Chen Hongyu**
-Master of Artificial Intelligence, Universiti Kebangsaan Malaysia
-[GitHub Profile](https://github.com/Lovis-Ghost)
