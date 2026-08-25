@@ -128,3 +128,19 @@ def test_health_check_unhealthy():
         assert data["status"] == "not_ready"
         assert data["details"]["jobs_writable"] is False
         assert data["details"]["models_writable"] is False
+
+def test_model_storage_limit():
+    from backend.app.services.model_storage import save_model, MODELS_DIR
+    import os
+    
+    # Temporarily set MAX_MODELS to 0 via mock to simulate exhaustion safely without touching the real disk
+    with patch('backend.app.services.model_storage.MAX_MODELS', 0):
+        with pytest.raises(ValueError, match="Maximum model storage capacity"):
+            save_model({"dummy": "data"})
+            
+    # And test 1 capacity
+    with patch('backend.app.services.model_storage.MAX_MODELS', 1):
+        import pathlib
+        with patch('pathlib.Path.glob', return_value=[pathlib.Path("dummy1.pkl"), pathlib.Path("dummy2.pkl")]):
+            with pytest.raises(ValueError, match="Maximum model storage capacity"):
+                save_model({"dummy": "data"})

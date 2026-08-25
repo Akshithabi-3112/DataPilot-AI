@@ -7,10 +7,17 @@ from modules.ml_trainer import create_model_download_bytes
 MODELS_DIR = Path("backend/models")
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
+MAX_MODELS = int(os.getenv("MAX_MODELS_STORAGE", "100"))
+
 def save_model(model_results: dict) -> str:
     """
     Saves the trained model using the existing serialization logic and returns a unique model_id.
     """
+    # Enforce capacity limit to prevent disk exhaustion
+    existing_models = list(MODELS_DIR.glob("*.pkl"))
+    if len(existing_models) >= MAX_MODELS:
+        raise ValueError(f"Maximum model storage capacity ({MAX_MODELS}) reached. Cannot save new models.")
+
     model_id = str(uuid.uuid4())
     model_path = MODELS_DIR / f"{model_id}.pkl"
     
