@@ -1,5 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Request
 from typing import Optional, Any
+import logging
+
+logger = logging.getLogger("datapilot.api")
 from modules.data_loader import load_dataset
 from backend.app.services.training_service import perform_training
 from backend.app.schemas.training import TrainingResponse
@@ -15,7 +18,8 @@ def background_training_task(job_id: str, df: Any, filename: str, target_column:
     except ValueError as ve:
         update_job(job_id, "failed", error=str(ve))
     except Exception as e:
-        update_job(job_id, "failed", error=f"Error during training pipeline: {str(e)}")
+        logger.error("Error during training pipeline for job %s", job_id, exc_info=True)
+        update_job(job_id, "failed", error="An internal error occurred during training.")
 
 @router.post("/train")
 @limiter.limit("10/minute")
@@ -50,11 +54,18 @@ async def train_model(
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error during training pipeline: {str(e)}")
+        logger.error("Error initiating training pipeline", exc_info=True)
+        raise HTTPException(status_code=500, detail="An internal server error occurred.")
 
 @router.get("/train/status/{job_id}")
 async def get_train_status(job_id: str):
-    job = get_job(job_id)
+    try:
+        job = get_job(job_id)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Job status is temporarily unavailable.")
+        
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job

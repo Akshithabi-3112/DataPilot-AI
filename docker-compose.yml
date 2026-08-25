@@ -9,8 +9,11 @@ services:
       - "8000:8000"
     environment:
       - CORS_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost
+      # Uncomment and configure FORWARDED_ALLOW_IPS if behind a reverse proxy (e.g. Nginx, ALB)
+      # - FORWARDED_ALLOW_IPS=*
     volumes:
       - models_data:/app/backend/models
+      - jobs_data:/app/backend/jobs
 
   frontend:
     build:
@@ -39,3 +42,4 @@ services:
 
 volumes:
   models_data:
+  jobs_data:

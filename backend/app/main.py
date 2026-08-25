@@ -2,7 +2,10 @@ import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+import json
+from backend.app.services.job_store import JOBS_DIR, get_job, update_job
+from backend.app.services.model_storage import MODELS_DIR
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.api.upload import router as upload_router
 from backend.app.api.analyze import router as analyze_router
@@ -23,6 +26,19 @@ logger = logging.getLogger("datapilot.api")
 async def lifespan(app: FastAPI):
     # Model cleanup has been disabled to preserve sessionStorage persistence safely.
     logger.info("DataPilot AI API started.")
+    
+    # Restart recovery for abandoned jobs
+    if JOBS_DIR.exists():
+        for job_file in JOBS_DIR.glob("*.json"):
+            job_id = job_file.stem
+            try:
+                job = get_job(job_id)
+                if job and job.get("status") in ["pending", "running"]:
+                    logger.info(f"Recovering abandoned job {job_id}")
+                    update_job(job_id, "failed", error="Server process interrupted during execution")
+            except Exception as e:
+                logger.error(f"Skipping job {job_id} during recovery: {str(e)}")
+                
     yield
     logger.info("DataPilot AI API shutting down.")
 
@@ -59,8 +75,22 @@ def read_root():
     return {"message": "Welcome to DataPilot AI API"}
 
 @app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "service": "DataPilot AI API"
-    }
+def health_check(response: Response):
+    jobs_ok = os.access(JOBS_DIR, os.W_OK) if JOBS_DIR.exists() else False
+    models_ok = os.access(MODELS_DIR, os.W_OK) if MODELS_DIR.exists() else False
+    
+    if jobs_ok and models_ok:
+        return {
+            "status": "healthy",
+            "service": "DataPilot AI API"
+        }
+    else:
+        response.status_code = 503
+        return {
+            "status": "not_ready",
+            "service": "DataPilot AI API",
+            "details": {
+                "jobs_writable": jobs_ok,
+                "models_writable": models_ok
+            }
+        }

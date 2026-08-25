@@ -1,6 +1,9 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 import pandas as pd
 import io
+import logging
+
+logger = logging.getLogger("datapilot.api")
 from backend.app.services.prediction_service import perform_prediction
 from backend.app.schemas.prediction import PredictionResponse
 from backend.app.core.rate_limit import limiter
@@ -39,7 +42,8 @@ async def predict(
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to read input file: {str(e)}")
+        logger.error("Failed to read input file for prediction", exc_info=True)
+        raise HTTPException(status_code=500, detail="An internal server error occurred.")
         
     try:
         result = perform_prediction(model_id, df)
@@ -49,4 +53,5 @@ async def predict(
             raise HTTPException(status_code=404, detail=str(ve))
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Internal prediction error: {str(e)}")
+        logger.error("Internal prediction error", exc_info=True)
+        raise HTTPException(status_code=500, detail="An internal server error occurred.")

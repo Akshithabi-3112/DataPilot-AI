@@ -1,5 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 from typing import Optional
+import logging
+
+logger = logging.getLogger("datapilot.api")
 from modules.data_loader import load_dataset
 from backend.app.services.analysis_service import perform_analysis
 from backend.app.schemas.analysis import AnalysisResponse
@@ -44,5 +47,8 @@ async def analyze_dataset(
         # This prevents the FastAPI event loop from being blocked for other clients.
         result = await asyncio.to_thread(_run_analysis, file.file, file.filename, target_column)
         return result
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error analyzing dataset: {str(e)}")
+        logger.error("Error analyzing dataset", exc_info=True)
+        raise HTTPException(status_code=500, detail="An internal server error occurred.")

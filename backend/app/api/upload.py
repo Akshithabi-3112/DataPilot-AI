@@ -1,5 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Request
 from modules.data_loader import load_dataset
+import logging
+
+logger = logging.getLogger("datapilot.api")
 from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
@@ -32,5 +35,9 @@ async def upload_dataset(request: Request, file: UploadFile = File(...)):
             "columns": df.shape[1],
             "column_names": df.columns.tolist()
         }
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing file: {str(e)}")
+        logger.error("Error processing file", exc_info=True)
+        raise HTTPException(status_code=500, detail="An internal server error occurred.")
+
